@@ -1,0 +1,565 @@
+{
+  "components" : {
+    "schemas" : {
+      "CsRequest" : {
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "cstype" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "footer" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Machine" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "RHYTHM", "FIGHT", "RACING", "SHOOTING", "ACTION", "PUZZLE", "CASUAL", "SPORTS", "ETC" ],
+            "type" : "string"
+          },
+          "childMachine" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Machine"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "company" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "enName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "koName" : {
+            "type" : "string"
+          },
+          "parent" : {
+            "$ref" : "#/components/schemas/Machine"
+          },
+          "shortName" : {
+            "type" : "string"
+          },
+          "stores" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StoreMachine"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "MachineDto" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "RHYTHM", "FIGHT", "RACING", "SHOOTING", "ACTION", "PUZZLE", "CASUAL", "SPORTS", "ETC" ],
+            "type" : "string"
+          },
+          "company" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "enName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "koName" : {
+            "type" : "string"
+          },
+          "parent" : {
+            "$ref" : "#/components/schemas/MachineDto"
+          },
+          "shortName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "NetworkType" : {
+        "properties" : {
+          "a" : {
+            "type" : "boolean"
+          },
+          "k" : {
+            "type" : "boolean"
+          },
+          "n" : {
+            "type" : "boolean"
+          },
+          "s" : {
+            "type" : "boolean"
+          },
+          "t" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "PagingResponseListStoreDto" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "currentPage" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StoreDto"
+            },
+            "type" : "array"
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "limit" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "numberOfElements" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ResponseListMachineDto" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MachineDto"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ResponseListString" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ResponseStoreDto" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/StoreDto"
+          }
+        },
+        "type" : "object"
+      },
+      "Store" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "city1" : {
+            "type" : "string"
+          },
+          "city2" : {
+            "type" : "string"
+          },
+          "contact" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "isop" : {
+            "type" : "boolean"
+          },
+          "latitude" : {
+            "type" : "string"
+          },
+          "longitude" : {
+            "type" : "string"
+          },
+          "machines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StoreMachine"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "networkType" : {
+            "$ref" : "#/components/schemas/NetworkType"
+          },
+          "setCoordinates" : {
+            "type" : "boolean"
+          },
+          "thumbnail" : {
+            "type" : "string"
+          },
+          "twitter" : {
+            "type" : "string"
+          },
+          "uptime" : {
+            "type" : "string"
+          },
+          "website" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "StoreDto" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "city1" : {
+            "type" : "string"
+          },
+          "city2" : {
+            "type" : "string"
+          },
+          "contact" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "isop" : {
+            "type" : "boolean"
+          },
+          "latitude" : {
+            "type" : "string"
+          },
+          "longitude" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "networkType" : {
+            "$ref" : "#/components/schemas/NetworkType"
+          },
+          "store" : {
+            "$ref" : "#/components/schemas/Store",
+            "writeOnly" : true
+          },
+          "storeMachines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StoreMachineDto"
+            },
+            "type" : "array"
+          },
+          "thumbnail" : {
+            "type" : "string"
+          },
+          "twitter" : {
+            "type" : "string"
+          },
+          "uptime" : {
+            "type" : "string"
+          },
+          "website" : {
+            "type" : "string"
+          },
+          "withStoreMachine" : {
+            "type" : "boolean",
+            "writeOnly" : true
+          }
+        },
+        "type" : "object"
+      },
+      "StoreMachine" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "machine" : {
+            "$ref" : "#/components/schemas/Machine"
+          },
+          "machineCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "store" : {
+            "$ref" : "#/components/schemas/Store"
+          }
+        },
+        "type" : "object"
+      },
+      "StoreMachineDto" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "machine" : {
+            "$ref" : "#/components/schemas/MachineDto"
+          },
+          "machineCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "StoreSearchCondition" : {
+        "properties" : {
+          "cardA" : {
+            "type" : "boolean"
+          },
+          "cardK" : {
+            "type" : "boolean"
+          },
+          "cardN" : {
+            "type" : "boolean"
+          },
+          "cardS" : {
+            "type" : "boolean"
+          },
+          "cardT" : {
+            "type" : "boolean"
+          },
+          "city1" : {
+            "type" : "string"
+          },
+          "city2" : {
+            "type" : "string"
+          },
+          "integrationSearch" : {
+            "type" : "string"
+          },
+          "isOp" : {
+            "type" : "boolean"
+          },
+          "latitude" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "limit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "longitude" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "description" : "한국 오락실 찾기 서비스 JSON API",
+    "title" : "Goraku API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/cs" : {
+      "post" : {
+        "operationId" : "doCsRequest",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "csRequest" : {
+                    "$ref" : "#/components/schemas/CsRequest"
+                  },
+                  "image" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "csRequest" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "cs-api-controller" ]
+      }
+    },
+    "/api/v1/machine/category" : {
+      "get" : {
+        "deprecated" : true,
+        "operationId" : "getGameType",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResponseListMachineDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "machine-api-controller" ]
+      }
+    },
+    "/api/v1/machine/search" : {
+      "get" : {
+        "operationId" : "searchMachine",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "machineName",
+          "required" : false,
+          "schema" : {
+            "default" : "",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 10,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResponseListString"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "machine-api-controller" ]
+      }
+    },
+    "/api/v1/store/detail" : {
+      "get" : {
+        "operationId" : "detail",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "storeId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResponseStoreDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "store-api-controller" ]
+      }
+    },
+    "/api/v1/store/integration-search" : {
+      "get" : {
+        "operationId" : "integrationSearch",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "condition",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/StoreSearchCondition"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagingResponseListStoreDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "store-api-controller" ]
+      }
+    }
+  },
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ]
+}

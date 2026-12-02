@@ -1,0 +1,46 @@
+package me.nirobase.goraku.store;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+
+import java.util.Comparator;
+
+@Service
+@RequiredArgsConstructor
+public class StoreService {
+    private final StoreRepository storeRepository;
+    private final StoreSearchRepository storeSearchRepository;
+
+    @Cacheable(value = "integrationStrList", unless = "#result == null")
+    public Page<StoreDto> integrationSearchStore(StoreSearchCondition c) {
+        return storeSearchRepository.findByKeyword(
+                        PageRequest.of(c.getPage(), c.getLimit()),
+                        c.getIntegrationSearch(),
+                        c.getCity1(), c.getCity2(),
+                        c.getCardK(), c.getCardN(), c.getCardS(), c.getCardT(), c.getCardA(),
+                        c.getIsOp(), c.getLatitude(), c.getLongitude())
+                .map(s -> new StoreDto(s, false));
+    }
+
+    public StoreDto getStoreDetail(Long id) {
+        Store store = storeRepository.findAllRelationById(id)
+                .orElseThrow(StoreNotFoundException::new);
+        sortStoreMachine(store);
+        return new StoreDto(store, true);
+    }
+
+    /** 2단계 홈 화면(랜덤 추천 가게)에서 쓴다. 지금은 JSON API로 노출하지 않는다. */
+    public StoreDto getStoreRandom() {
+        Store store = storeSearchRepository.findRandom()
+                .orElseThrow(StoreNotFoundException::new);
+        sortStoreMachine(store);
+        return new StoreDto(store, true);
+    }
+
+    private void sortStoreMachine(Store store) {
+        store.getMachines().sort(Comparator.comparing(sm -> sm.getMachine().getCategory()));
+    }
+}
