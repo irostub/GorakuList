@@ -71,6 +71,11 @@ public class DiscordService {
             log.error("[DiscordService.sendWebhookMessage] discord call failed: {}, upstreamStatus={}",
                     e.getClass().getSimpleName(), upstream);
             return HttpStatus.BAD_GATEWAY;
+        } catch (RuntimeException e) {
+            // 잘못된 웹훅 URL 형식(IllegalArgumentException), 직렬화 실패 등. 메시지에 URL이 들어갈 수 있어 같은 방식으로만 남긴다.
+            log.error("[DiscordService.sendWebhookMessage] discord call failed before sending: {}",
+                    e.getClass().getSimpleName());
+            return HttpStatus.BAD_GATEWAY;
         }
     }
 }
