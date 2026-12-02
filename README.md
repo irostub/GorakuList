@@ -1,33 +1,37 @@
-![gorakulistbanner](https://user-images.githubusercontent.com/26007107/151335145-46343534-364a-432b-a2d4-a860c9e52620.png)
+# goraku (gorakulist)
 
-# GorakuList :joystick:
+한국 오락실 찾기 서비스. Spring Boot 4 / JDK 25 / PostgreSQL 한 앱이 JSON API와(2단계부터) Thymeleaf 서버 렌더 화면을 함께 낸다. 기획은 [docs/SPEC.md](docs/SPEC.md).
 
-![build status](https://github.com/rainbow-flavor/Gorakulist/actions/workflows/maven.yml/badge.svg)
+현재는 1단계(통합 뼈대)다. 화면은 2단계에서 추가한다.
 
-아케이드 게임 플레이어가 원하는 오락실을 쉽게 찾기 위한 오락실 검색 웹앱
+## 로컬 실행
+JDK 25가 필요하다.
 
-문의 : [사이트 내 문의](https://www.gorakulist.kr/cs) 또는 [admin@gorakulist.kr](mailto:admin@gorakulist.kr)
+```bash
+cd backend
+./gradlew bootRun --args='--spring.profiles.active=preview'   # H2 + 가짜 데이터, 포트 8080
+./gradlew test                                                  # 테스트(H2). docs/openapi.json 도 다시 쓴다
+```
 
-## Dependencies
-```css  
-postgresql@14  
-node@16
-openjdk@11
-maven
-```  
-## How to build
-```  
-pull 이후 
-project root 에서 mvn clean install
-```  
+- 헬스체크: `/actuator/health`
+- API 명세: `/v3/api-docs`, preview 프로필에서는 `/swagger-ui.html`
 
-## IDE
-- IntelliJ
+## 프로필
+| 프로필 | DB |
+|---|---|
+| (기본, 운영) | PostgreSQL, 환경변수로 접속 |
+| `test` | H2 메모리 |
+| `preview` | H2 메모리 + `db/seed/` 가짜 데이터 |
 
-## Contributors
+## 환경변수
+| 이름 | 설명 |
+|---|---|
+| `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | 운영 DB 접속(배포 도구가 채운다) |
+| `GORAKU_DISCORD_WEBHOOK_URL` | 고객문의를 받을 Discord 웹훅 주소 |
+| `GORAKU_IMGUR_URL`, `GORAKU_IMGUR_ACCESS_TOKEN` | (선택) 고객문의 첨부 이미지 업로드. 비어 있으면 이미지는 올리지 않는다 |
 
-| <img src="https://avatars.githubusercontent.com/u/26007107?v=4" width="100" height="100" /> | <img src="https://avatars.githubusercontent.com/u/61470181?v=4" width="100" height="100" /> | <img src="https://avatars.githubusercontent.com/u/51986318?v=4" width="100" height="100" /> |
-|:-------------------------------------------------------------------------------------------:|:-------------------------------------------------------------------------------------------:|:-------------------------------------------------------------------------------------------:|
-|                           [DetegiCE](https://github.com/DetegiCE)                           |                            [irostub](https://github.com/irostub)                            |                            [SieR-VR](https://github.com/SieR-VR)                            |
-|                                        PM, Data, FE                                         |                                          BE, Infra                                          |                                           FE, BE                                            |
-
+## 구조
+- `backend/` Spring Boot(Gradle). DB 스키마는 Flyway(`src/main/resources/db/migration`), 엔티티를 바꾸면 마이그레이션을 같이 쓴다.
+- `docs/openapi.json` API 명세. 테스트가 생성하고 커밋한다(CI가 같은지 확인).
+- `deploy/service.yaml` 배포 정보.
+- `Dockerfile`, `.github/workflows/` PR 검사(테스트, 명세 비교, 이미지 빌드)와 master 이미지 빌드.
