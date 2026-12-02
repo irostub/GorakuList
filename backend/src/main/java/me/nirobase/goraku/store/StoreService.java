@@ -7,6 +7,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.Comparator;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +39,11 @@ public class StoreService {
                 .orElseThrow(StoreNotFoundException::new);
         sortStoreMachine(store);
         return new StoreDto(store, true);
+    }
+
+    /** sitemap.xml 용. */
+    public List<Long> getAllStoreIds() {
+        return storeRepository.findAllIds();
     }
 
     private void sortStoreMachine(Store store) {
