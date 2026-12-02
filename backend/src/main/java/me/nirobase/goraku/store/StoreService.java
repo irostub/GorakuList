@@ -22,7 +22,7 @@ public class StoreService {
                         c.getIntegrationSearch(),
                         c.getCity1(), c.getCity2(),
                         c.getCardK(), c.getCardN(), c.getCardS(), c.getCardT(), c.getCardA(),
-                        c.getIsOp(), c.getLatitude(), c.getLongitude())
+                        c.getIsOp(), c.getMachineId(), c.getLatitude(), c.getLongitude())
                 .map(s -> new StoreDto(s, false));
     }
 
@@ -44,6 +44,18 @@ public class StoreService {
     /** sitemap.xml 용. */
     public List<Long> getAllStoreIds() {
         return storeRepository.findAllIds();
+    }
+
+    /** 가게가 있는 (시/도, 구/군) 조합(정렬됨). */
+    public List<String[]> getRegions() {
+        return storeRepository.findAllRegions().stream()
+                .map(r -> new String[]{(String) r[0], (String) r[1]})
+                .toList();
+    }
+
+    /** city2 가 null 이면 시/도만 확인한다. */
+    public boolean regionExists(String city1, String city2) {
+        return getRegions().stream().anyMatch(r -> r[0].equals(city1) && (city2 == null || r[1].equals(city2)));
     }
 
     private void sortStoreMachine(Store store) {

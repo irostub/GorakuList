@@ -3,6 +3,8 @@ package me.nirobase.goraku.store;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
+import me.nirobase.goraku.search.Coordinates;
+import me.nirobase.goraku.search.SearchText;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -13,13 +15,20 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * 가게 검색 쿼리. 예전 QueryDSL 구현을 JPQL로 옮겼다(조건·정렬은 그대로).
- * 3단계에서 검색을 새로 만들 때 이 클래스를 바꾼다.
+ * 가게 검색 쿼리(JPQL).
+ *
+ * <p>선택: 조건에 맞는 가게를 JPQL 로 모두 가져온 뒤(조인 없이 exists 서브쿼리만 사용, H2·PostgreSQL 공통)
+ * 순위·거리 정렬과 쪽 나누기는 앱에서 한다. 가게 수가 수천 이하라 충분하고, "이름 일치"는 이름만의 정규화 칼럼이 없어
+ * SQL CASE 로 쓰기 어렵기 때문이다. 결과는 {@code StoreService} 에서 10분 캐시한다.
+ * 순위: 가게 이름 일치(0) &gt; 기계 일치(1) &gt; 주소·지역 일치(2), 같으면 이름순, 그다음 id. 키워드가 없으면 이름순.
+ * 거리 정렬(위도·경도가 유효할 때): 하버사인 거리순, 좌표 없는 가게는 맨 뒤(이름순).
  */
 @Repository
 @Transactional(readOnly = true)
@@ -33,20 +42,63 @@ public class StoreSearchRepository {
         this.storeRepository = storeRepository;
     }
 
-    /** 통합 검색: 기계 이름·가게 이름·지역(city1/city2 정확히 일치) 중 하나라도 맞으면 나온다. */
     public Page<Store> findByKeyword(Pageable pageable, String keyword,
                                      String city1, String city2,
                                      Boolean cardK, Boolean cardN, Boolean cardS, Boolean cardT, Boolean cardA,
                                      Boolean isOp, Double latitude, Double longitude) {
-        Query q = new Query("from Store s left join s.machines sm left join sm.machine m");
-        if (StringUtils.hasText(keyword)) {
-            String like = q.param("%" + keyword.toUpperCase() + "%");
-            String exact = q.param(keyword);
-            q.and("(" + machineMatch(like) + " or upper(s.name) like :" + like
-                    + " or s.city1 = :" + exact + " or s.city2 = :" + exact + ")");
+        return findByKeyword(pageable, keyword, city1, city2, cardK, cardN, cardS, cardT, cardA, isOp, null, latitude, longitude);
+    }
+
+    /**
+     * 통합 검색. keyword 는 정규화(소문자·공백/기호 제거) 후 가게(이름+주소+지역)나 기계(한/약칭/영문)의 search_text 에
+     * 포함되면 맞는다. 정규화한 keyword 가 전부 초성(ㄱ-ㅎ)이면 search_chosung 으로 찾는다.
+     * machineId 는 그 기계 또는 그 하위 기계(parent)를 가진 가게만. 위도·경도가 둘 다 유효하면 거리순.
+     */
+    public Page<Store> findByKeyword(Pageable pageable, String keyword,
+                                     String city1, String city2,
+                                     Boolean cardK, Boolean cardN, Boolean cardS, Boolean cardT, Boolean cardA,
+                                     Boolean isOp, Long machineId, Double latitude, Double longitude) {
+        String nq = SearchText.normalize(keyword);
+        boolean hasKeyword = !nq.isEmpty();
+        boolean chosung = hasKeyword && SearchText.isChosungOnly(nq);
+        String column = chosung ? "searchChosung" : "searchText";
+
+        Query q = new Query();
+        String like = null;
+        if (hasKeyword) {
+            like = q.param("%" + nq + "%");
+            q.and("(s." + column + " like :" + like
+                    + " or exists (select 1 from StoreMachine sm join sm.machine m where sm.store = s and m." + column + " like :" + like + "))");
         }
         commonFilters(q, city1, city2, cardK, cardN, cardS, cardT, cardA, isOp);
-        return execute(q, pageable, latitude, longitude);
+        if (machineId != null) {
+            String id = q.param(machineId);
+            q.and("exists (select 1 from StoreMachine sm2 join sm2.machine m2 where sm2.store = s"
+                    + " and (m2.id = :" + id + " or m2.parent.id = :" + id + "))");
+        }
+
+        TypedQuery<Store> select = em.createQuery("select s from Store s" + q.where(), Store.class);
+        q.params.forEach(select::setParameter);
+        List<Store> stores = new ArrayList<>(select.getResultList());
+
+        boolean near = Coordinates.validLat(latitude) && Coordinates.validLng(longitude);
+        if (near) {
+            sortByDistance(latitude, longitude, stores);
+        } else {
+            Set<Long> machineMatched = hasKeyword ? machineMatchedStoreIds(column, like, q) : Set.of();
+            sortByRank(stores, nq, chosung, machineMatched);
+        }
+
+        int from = (int) Math.min(pageable.getOffset(), stores.size());
+        int to = Math.min(from + pageable.getPageSize(), stores.size());
+        return new PageImpl<>(new ArrayList<>(stores.subList(from, to)), pageable, stores.size());
+    }
+
+    private Set<Long> machineMatchedStoreIds(String column, String likeParam, Query q) {
+        TypedQuery<Long> mq = em.createQuery("select sm.store.id from StoreMachine sm join sm.machine m where m." + column
+                + " like :" + likeParam, Long.class);
+        mq.setParameter(likeParam, q.params.get(likeParam));
+        return new HashSet<>(mq.getResultList());
     }
 
     /** 기계가 하나 이상 있는 가게 중 무작위 하나(기계 목록까지 로딩). */
@@ -60,22 +112,6 @@ public class StoreSearchRepository {
             return Optional.empty();
         }
         return storeRepository.findAllRelationById(ids.get(0));
-    }
-
-    private Page<Store> execute(Query q, Pageable pageable, Double latitude, Double longitude) {
-        TypedQuery<Store> select = em.createQuery(
-                "select distinct s " + q.from + q.where() + " order by s.id asc", Store.class);
-        q.params.forEach(select::setParameter);
-        List<Store> contents = new ArrayList<>(select
-                .setFirstResult((int) pageable.getOffset())
-                .setMaxResults(pageable.getPageSize())
-                .getResultList());
-
-        TypedQuery<Long> count = em.createQuery("select count(distinct s) " + q.from + q.where(), Long.class);
-        q.params.forEach(count::setParameter);
-
-        sortByDistance(latitude, longitude, contents);
-        return new PageImpl<>(contents, pageable, count.getSingleResult());
     }
 
     private void commonFilters(Query q, String city1, String city2,
@@ -114,46 +150,43 @@ public class StoreSearchRepository {
         }
     }
 
-    private String machineMatch(String likeParam) {
-        return "upper(m.enName) like :" + likeParam
-                + " or upper(m.koName) like :" + likeParam
-                + " or upper(m.shortName) like :" + likeParam;
+    static void sortByRank(List<Store> stores, String nq, boolean chosung, Set<Long> machineMatched) {
+        Map<Long, Integer> rank = new HashMap<>();
+        for (Store st : stores) {
+            rank.put(st.getId(), rankOf(st, nq, chosung, machineMatched));
+        }
+        stores.sort(Comparator.<Store, Integer>comparing(st -> rank.get(st.getId()))
+                .thenComparing(Store::getName, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(Store::getId));
     }
 
-    /** 좌표가 없거나 숫자가 아닌 가게는 맨 뒤로 보낸다. */
-    static void sortByDistance(Double latitude, Double longitude, List<Store> contents) {
-        if (latitude == null || longitude == null) {
-            return;
+    private static int rankOf(Store st, String nq, boolean chosung, Set<Long> machineMatched) {
+        if (nq.isEmpty()) {
+            return 0;
         }
-        Map<Store, Double> distances = new HashMap<>();
-        for (Store store : contents) {
-            distances.put(store, distanceOf(latitude, longitude, store));
+        String name = SearchText.normalize(st.getName());
+        if ((chosung ? SearchText.chosung(name) : name).contains(nq)) {
+            return 0;
         }
-        contents.sort(Comparator.comparing(distances::get, Comparator.nullsLast(Comparator.naturalOrder())));
+        return machineMatched.contains(st.getId()) ? 1 : 2;
     }
 
-    private static Double distanceOf(double latitude, double longitude, Store store) {
-        if (!store.isSetCoordinates()) {
-            return null;
+    /** 거리(km) 오름차순, 좌표 없는 가게는 맨 뒤. 같으면 이름순, id순. */
+    static void sortByDistance(double latitude, double longitude, List<Store> stores) {
+        Map<Long, Double> distances = new HashMap<>();
+        for (Store st : stores) {
+            distances.put(st.getId(), st.getLat() == null || st.getLng() == null ? null
+                    : CoordinateUtils.haversineKm(latitude, longitude, st.getLat(), st.getLng()));
         }
-        try {
-            double d = CoordinateUtils.distance(latitude, longitude,
-                    Double.parseDouble(store.getLatitude()), Double.parseDouble(store.getLongitude()), "");
-            return Double.isNaN(d) ? null : Math.abs(d);
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        stores.sort(Comparator.<Store, Double>comparing(st -> distances.get(st.getId()), Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(Store::getName, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(Store::getId));
     }
 
     /** JPQL 조각과 바인딩 값을 모으는 작은 도우미. */
     private static class Query {
-        final String from;
         final Map<String, Object> params = new HashMap<>();
         private final List<String> conditions = new ArrayList<>();
-
-        Query(String from) {
-            this.from = from;
-        }
 
         String param(Object value) {
             String name = "p" + params.size();
