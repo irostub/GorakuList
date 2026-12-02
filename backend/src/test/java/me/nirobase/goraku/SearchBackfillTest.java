@@ -51,11 +51,11 @@ class SearchBackfillTest {
         new V2_1__Backfill_search_text().migrate(context(c));
 
         Map<String, Object> row = jdbc.queryForMap("SELECT search_text, search_chosung FROM store WHERE id = ?", s);
-        assertThat(row.get("search_text")).isEqualTo("테스트arcade가짜로1서울강남구");
-        assertThat(row.get("search_chosung")).isEqualTo("ㅌㅅㅌarcadeㄱㅉㄹ1ㅅㅇㄱㄴㄱ");
+        assertThat(row.get("search_text")).isEqualTo("테스트arcade|가짜로1|서울|강남구");
+        assertThat(row.get("search_chosung")).isEqualTo("ㅌㅅㅌarcade|ㄱㅉㄹ1|ㅅㅇ|ㄱㄴㄱ");
         Map<String, Object> m = jdbc.queryForMap("SELECT search_text, search_chosung FROM machine WHERE ko_name = '비트 스톰'");
-        assertThat(m.get("search_text")).isEqualTo("비트스톰비스beatstorm");
-        assertThat(m.get("search_chosung")).isEqualTo("ㅂㅌㅅㅌㅂㅅbeatstorm");
+        assertThat(m.get("search_text")).isEqualTo("비트스톰|비스|beatstorm");
+        assertThat(m.get("search_chosung")).isEqualTo("ㅂㅌㅅㅌ|ㅂㅅ|beatstorm");
         assertThat(jdbc.queryForObject("SELECT search_text FROM store WHERE id = ?", String.class, keep)).isEqualTo("keep");
 
         assertThat(SearchBackfill.fillSearchTexts(c)).isZero();
@@ -82,5 +82,15 @@ class SearchBackfillTest {
         assertThat(SearchBackfill.fillCoordinates(c)).containsExactly(text, far);
         // 문자열 칼럼은 그대로
         assertThat(jdbc.queryForObject("SELECT latitude FROM store WHERE id = ?", String.class, text)).isEqualTo("abc");
+    }
+
+    @Test
+    void flyway_이력에_Java_마이그레이션_2_1과_3_1이_성공으로_남는다() {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT version, success FROM flyway_schema_history WHERE version IN ('2.1', '3.1') ORDER BY version");
+        assertThat(rows).hasSize(2);
+        assertThat(rows.get(0).get("version")).isEqualTo("2.1");
+        assertThat(rows.get(1).get("version")).isEqualTo("3.1");
+        assertThat(rows).allSatisfy(r -> assertThat(r.get("success")).isEqualTo(true));
     }
 }

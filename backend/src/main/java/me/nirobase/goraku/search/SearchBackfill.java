@@ -27,7 +27,7 @@ public final class SearchBackfill {
     public static int fillSearchTexts(Connection c) throws SQLException {
         int n = 0;
         try (Statement st = c.createStatement();
-             ResultSet rs = st.executeQuery("SELECT id, name, address, city1, city2 FROM store WHERE search_text IS NULL");
+             ResultSet rs = st.executeQuery("SELECT id, name, address, city1, city2 FROM store WHERE search_text IS NULL ORDER BY id");
              PreparedStatement up = c.prepareStatement("UPDATE store SET search_text = ?, search_chosung = ? WHERE id = ?")) {
             while (rs.next()) {
                 String text = SearchText.store(rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5));
@@ -41,7 +41,7 @@ public final class SearchBackfill {
         }
         int m = 0;
         try (Statement st = c.createStatement();
-             ResultSet rs = st.executeQuery("SELECT id, ko_name, short_name, en_name FROM machine WHERE search_text IS NULL");
+             ResultSet rs = st.executeQuery("SELECT id, ko_name, short_name, en_name FROM machine WHERE search_text IS NULL ORDER BY id");
              PreparedStatement up = c.prepareStatement("UPDATE machine SET search_text = ?, search_chosung = ? WHERE id = ?")) {
             while (rs.next()) {
                 String text = SearchText.machine(rs.getString(2), rs.getString(3), rs.getString(4));
@@ -68,7 +68,7 @@ public final class SearchBackfill {
         int filled = 0;
         try (Statement st = c.createStatement();
              ResultSet rs = st.executeQuery("SELECT id, latitude, longitude FROM store WHERE (lat IS NULL OR lng IS NULL)"
-                     + " AND (latitude IS NOT NULL OR longitude IS NOT NULL)");
+                     + " AND (latitude IS NOT NULL OR longitude IS NOT NULL) ORDER BY id");
              PreparedStatement up = c.prepareStatement("UPDATE store SET lat = ?, lng = ? WHERE id = ?")) {
             while (rs.next()) {
                 Double lat = Coordinates.parseLat(rs.getString(2));

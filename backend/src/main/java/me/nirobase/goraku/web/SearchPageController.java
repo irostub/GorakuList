@@ -77,7 +77,7 @@ public class SearchPageController {
         String c1 = clean(city1);
         String c2 = c1 == null ? null : clean(city2); // 시/도 없이 구/군만 온 값은 버린다
         Params params = params(q, c1, c2, card, closed, parseMachine(machine), sort, lat, lng);
-        render(model.asMap(), params, "/search", parsePage(page), site.seo("검색 | Goraku", SiteInfo.NOINDEX, "/search"));
+        render(model.asMap(), params, "/search", parsePage(page), total -> site.seo("검색 | Goraku", SiteInfo.NOINDEX, "/search"));
         return "search";
     }
 
@@ -103,7 +103,7 @@ public class SearchPageController {
         String base = "/machine/" + id;
         ModelAndView mav = new ModelAndView("search");
         int pageNo = parsePage(page);
-        render(mav.getModel(), params, base, pageNo, filterPageSeo(machine.getKoName() + " | Goraku", base, params, pageNo));
+        render(mav.getModel(), params, base, pageNo, total -> filterPageSeo(machine.getKoName() + " | Goraku", base, params, pageNo, total));
         return mav;
     }
 
@@ -143,13 +143,13 @@ public class SearchPageController {
         ModelAndView mav = new ModelAndView("search");
         int pageNo = parsePage(page);
         render(mav.getModel(), params, base, pageNo,
-                filterPageSeo(city1 + (city2 == null ? "" : " " + city2) + " | Goraku", base, params, pageNo));
+                total -> filterPageSeo(city1 + (city2 == null ? "" : " " + city2) + " | Goraku", base, params, pageNo, total));
         return mav;
     }
 
-    private Seo filterPageSeo(String title, String base, Params params, int pageNo) {
+    private Seo filterPageSeo(String title, String base, Params params, int pageNo, long total) {
         String path = pageNo > 1 ? base + "?page=" + pageNo : base;
-        return site.seo(title, params.isDefaultFilter() ? SiteInfo.INDEX : SiteInfo.NOINDEX, path);
+        return site.seo(title, params.isDefaultFilter() && total > 0 ? SiteInfo.INDEX : SiteInfo.NOINDEX, path);
     }
 
     private static ModelAndView notFound() {
@@ -174,7 +174,8 @@ public class SearchPageController {
                 "1".equals(closed) || "true".equalsIgnoreCase(closed), machine, la, ln);
     }
 
-    private void render(Map<String, Object> model, Params p, String base, int pageNo, Seo seo) {
+    private void render(Map<String, Object> model, Params p, String base, int pageNo,
+                        java.util.function.LongFunction<Seo> seoFor) {
         StoreSearchCondition cond = new StoreSearchCondition();
         cond.setIntegrationSearch(p.q());
         cond.setCity1(p.c1());
@@ -202,7 +203,7 @@ public class SearchPageController {
         }
 
         int totalPages = result.getTotalPages();
-        model.put("seo", seo);
+        model.put("seo", seoFor.apply(result.getTotalElements()));
         model.put("q", p.q() == null ? "" : p.q());
         model.put("city1", p.c1() == null ? "" : p.c1());
         model.put("city2", p.c2() == null ? "" : p.c2());

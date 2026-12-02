@@ -33,6 +33,9 @@ public class SeoController {
         }
         String lastCity1 = null;
         for (String[] region : storeService.getRegions()) {
+            if (region[0].isBlank() || region[1].isBlank()) {
+                continue;
+            }
             if (!region[0].equals(lastCity1)) {
                 loc(sb, site.abs("/region/" + pathSeg(region[0])));
                 lastCity1 = region[0];
