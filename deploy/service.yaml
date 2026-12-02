@@ -1,0 +1,13 @@
+schema: 1
+name: gorakulist
+subdomain: goraku
+image: ghcr.io/irostub/gorakulist
+port: 8080
+health:
+  path: /actuator/health
+env:
+  - name: GORAKU_DISCORD_WEBHOOK_URL
+    description: 고객문의를 받을 Discord 웹훅 주소
+database: true
+volume: false
+access: false
