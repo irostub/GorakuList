@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 
 /** 사이트 주소(goraku.site-url)와 페이지 공통 메타를 만든다. 템플릿에서는 ${@siteInfo...}, ${site...}로 쓴다. */
 @Component("siteInfo")
@@ -16,9 +17,27 @@ public class SiteInfo {
     public static final String NOINDEX = "noindex,nofollow";
 
     private final String url;
+    private final String host;
 
     public SiteInfo(@Value("${goraku.site-url:https://goraku.nirobase.me}") String url) {
-        this.url = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+        String trimmed = url == null ? "" : url.strip();
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        URI uri;
+        try {
+            uri = new URI(trimmed);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("goraku.site-url 이 올바른 주소가 아닙니다: " + url, e);
+        }
+        String scheme = uri.getScheme();
+        if (!uri.isAbsolute() || scheme == null
+                || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
+                || uri.getHost() == null) {
+            throw new IllegalArgumentException("goraku.site-url 은 호스트가 있는 http(s) 절대 주소여야 합니다: " + url);
+        }
+        this.url = trimmed;
+        this.host = uri.getHost();
     }
 
     /** 끝 슬래시 없는 사이트 주소. */
@@ -27,8 +46,7 @@ public class SiteInfo {
     }
 
     public String getHost() {
-        String host = URI.create(url).getHost();
-        return host != null ? host : url;
+        return host;
     }
 
     public String abs(String path) {

@@ -35,7 +35,7 @@ public class SeoController {
 
     @GetMapping(value = "/robots.txt", produces = MediaType.TEXT_PLAIN_VALUE)
     public ResponseEntity<String> robots() {
-        String body = "User-agent: *\nAllow: /\n\nSitemap: " + site.abs("/sitemap.xml") + "\n";
+        String body = "User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: " + site.abs("/sitemap.xml") + "\n";
         return ResponseEntity.ok()
                 .contentType(new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8))
                 .body(body);

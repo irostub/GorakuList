@@ -33,7 +33,7 @@ public class StoreService {
         return new StoreDto(store, true);
     }
 
-    /** 2단계 홈 화면(랜덤 추천 가게)에서 쓴다. 지금은 JSON API로 노출하지 않는다. */
+    /** 랜덤 추천 가게. 2단계 홈은 지금 클라이언트 구성을 유지해 쓰지 않는다(새 문구가 필요해 보류). JSON API로도 노출하지 않는다. */
     public StoreDto getStoreRandom() {
         Store store = storeSearchRepository.findRandom()
                 .orElseThrow(StoreNotFoundException::new);

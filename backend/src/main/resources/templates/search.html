@@ -103,7 +103,7 @@
                 <a class="store-item" th:each="s : ${stores}" th:href="@{/store/{id}(id=${s.id})}">
                     <div class="thumbnail-box">
                         <div class="thumbnail" th:classappend="${s.thumbnail == null ? 'no-image' : ''}">
-                            <img th:src="${s.thumbnail != null ? s.thumbnail : '/img/store_default.webp'}" alt="가게 이미지" loading="lazy" referrerpolicy="no-referrer">
+                            <img th:src="${s.thumbnail} ?: @{/img/store_default.webp}" alt="가게 이미지" loading="lazy" referrerpolicy="no-referrer">
                         </div>
                     </div>
                     <div class="info-box">

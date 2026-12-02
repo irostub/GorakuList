@@ -20,9 +20,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.view.RedirectView;
 import org.springframework.web.util.UriUtils;
 
 import java.io.IOException;
@@ -96,19 +96,22 @@ public class PageController {
                 || !StringUtils.hasText(store.getName())) {
             return null;
         }
-        return "https://map.kakao.com/link/to/" + UriUtils.encodePathSegment(store.getName(), StandardCharsets.UTF_8)
+        return "https://map.kakao.com/link/to/" + UriUtils.encodePathSegment(store.getName(), StandardCharsets.UTF_8).replace(",", "%2C")
                 + "," + store.getLatitude().trim() + "," + store.getLongitude().trim();
     }
 
     @GetMapping("/cs")
-    public String cs(Model model) {
+    public String cs(@RequestParam(required = false) String done, Model model) {
         csPage(model);
+        if ("1".equals(done)) {
+            model.addAttribute("csDone", true);
+        }
         return "cs";
     }
 
     /** JS 없이 폼을 그대로 제출했을 때(JS가 켜져 있으면 /api/v1/cs 로 보낸다). */
     @PostMapping(value = "/cs", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ModelAndView csSubmit(@RequestParam(required = false) String email,
+    public Object csSubmit(@RequestParam(required = false) String email,
                                  @RequestParam(required = false) String cstype,
                                  @RequestParam(required = false) String content,
                                  @RequestParam(required = false) MultipartFile image) {
@@ -140,19 +143,13 @@ public class PageController {
         request.setCstype(cstype);
         request.setContent(content);
         HttpStatusCode status = csService.sendCsRequest(request, attachment);
-        if (status.is2xxSuccessful()) { // 성공하면 입력을 비운다
-            mav.addObject("formEmail", null);
-            mav.addObject("formType", null);
-            mav.addObject("formContent", null);
+        if (status.is2xxSuccessful()) { // Post/Redirect/Get: 새로고침해도 다시 전송되지 않게 한다
+            RedirectView view = new RedirectView("/cs?done=1", true);
+            view.setStatusCode(HttpStatus.SEE_OTHER);
+            view.setExposeModelAttributes(false);
+            return view;
         }
         return csResult(mav, status);
-    }
-
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ModelAndView csTooLarge() {
-        ModelAndView mav = new ModelAndView("cs");
-        csPage(mav.getModel());
-        return csResult(mav, HttpStatus.PAYLOAD_TOO_LARGE);
     }
 
     private ModelAndView csResult(ModelAndView mav, HttpStatusCode status) {

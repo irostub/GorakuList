@@ -166,7 +166,7 @@ class PagesTest {
         assertThat(xml).contains("<loc>" + SITE + "/</loc>",
                 "<loc>" + SITE + "/store/" + f.a.getId() + "</loc>",
                 "<loc>" + SITE + "/store/" + f.c.getId() + "</loc>"); // 폐업 가게도 포함
-        assertThat(body("/robots.txt")).contains("User-agent: *", "Allow: /", "Sitemap: " + SITE + "/sitemap.xml");
+        assertThat(body("/robots.txt")).contains("User-agent: *", "Allow: /", "Disallow: /api/", "Sitemap: " + SITE + "/sitemap.xml");
     }
 
     @Test
@@ -193,10 +193,11 @@ class PagesTest {
     @Test
     void cs_폼_제출은_Discord로_보내고_성공_문구를_보여_준다() throws Exception {
         when(discordService.sendWebhookMessage(any(), any(), any(), any(), any())).thenReturn(HttpStatus.NO_CONTENT);
-        String html = mockMvc.perform(multipart("/cs")
+        mockMvc.perform(multipart("/cs")
                         .param("email", "a@example.com").param("cstype", "기타").param("content", "문의"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(html).contains("문의 내역 등록이 완료되었습니다!");
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl("/cs?done=1"));
+        assertThat(body("/cs?done=1")).contains("문의 내역 등록이 완료되었습니다!");
+        assertThat(body("/cs")).doesNotContain("문의 내역 등록이 완료되었습니다!");
         verify(discordService).sendWebhookMessage(org.mockito.ArgumentMatchers.eq("a@example.com"),
                 org.mockito.ArgumentMatchers.eq("문의"), org.mockito.ArgumentMatchers.eq("기타"), any(), org.mockito.ArgumentMatchers.isNull());
     }
@@ -208,5 +209,38 @@ class PagesTest {
                         .param("email", "a@example.com").param("cstype", "기타").param("content", "문의"))
                 .andExpect(status().isBadRequest());
         org.mockito.Mockito.verifyNoInteractions(discordService);
+    }
+
+    @Test
+    void city2는_city1_없이는_버린다() throws Exception {
+        String html = body("/search?city2=테스트구");
+        assertThat(html).contains("<b>전국</b>").doesNotContain("name=\"city2\" value=\"테스트구\"");
+    }
+
+    @Test
+    void 카카오맵_링크는_가게_이름의_쉼표를_인코딩한다() throws Exception {
+        Store st = new Store(null, "서울", "테스트구", "가게, 둘", "주소", null, true, "37.5", "127.0", null, null, null, null,
+                new NetworkType(true, false, false, false, false), new ArrayList<>());
+        em.persist(st);
+        em.flush();
+        em.clear();
+        assertThat(body("/store/" + st.getId()))
+                .contains("href=\"https://map.kakao.com/link/to/%EA%B0%80%EA%B2%8C%2C%20%EB%91%98,37.5,127.0\"");
+    }
+
+    @Test
+    void 잘못된_요청은_사이트_레이아웃의_4xx_페이지로_나오고_API는_JSON이다() throws Exception {
+        String html = mockMvc.perform(get("/error").requestAttr("jakarta.servlet.error.status_code", 413)
+                        .accept(org.springframework.http.MediaType.TEXT_HTML))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(html).contains("class=\"page-main error-page\"", "<title>413 | Goraku</title>");
+        // MockMvc는 오류 디스패치를 하지 않으므로 /error 를 직접 불러, JSON을 요구하는 API 요청이 JSON으로 남는지 본다.
+        mockMvc.perform(get("/api/v1/store/detail?storeId=abc").accept(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/error").requestAttr("jakarta.servlet.error.status_code", 400)
+                        .requestAttr("jakarta.servlet.error.request_uri", "/api/v1/store/detail")
+                        .accept(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(header().string("Content-Type", org.hamcrest.Matchers.containsString("json")));
     }
 }

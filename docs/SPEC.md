@@ -34,7 +34,7 @@
 | 경로 | 내용 |
 |---|---|
 | `/` | 검색창(자동완성), 바로가기(지역·인기 기계), 랜덤 추천 가게 |
-| `/search?q=&city1=&city2=&machine=&card=K,N,S,T,A&open=1&sort=near&lat=&lng=&page=` | 검색 결과 목록(카드), 필터 패널, 페이지 이동. 필터를 바꾸면 URL이 바뀜(뒤로가기·공유 가능) |
+| `/search?q=&city1=&city2=&card=&closed=1&page=` (`q`, `city1`, `city2`(city1이 있을 때만), `card`(반복 또는 쉼표, K/N/S/T/A), `closed=1`(폐업 포함), `page`(1부터)). `machine`, `sort=near`, `lat/lng`는 3단계 | 검색 결과 목록(카드), 필터 패널, 페이지 이동. 필터를 바꾸면 URL이 바뀜(뒤로가기·공유 가능) |
 | `/store/{id}` | 가게 상세: 이름, 주소(카카오맵 길찾기 링크), 영업시간, 연락처·트위터·웹사이트, 카드 네트워크, 기계 목록(대수·설명), 정보 수정 요청 링크. OG·JSON-LD |
 | `/region/{city1}` `/region/{city1}/{city2}` | 지역별 가게 목록(검색 노출용 정적 경로) |
 | `/machine/{id}` | 기계별 설치 가게 목록 |
@@ -53,7 +53,7 @@
 - **정규화 검색 칼럼**(`search_text`): 소문자, 공백·기호 제거. 저장·수정 시 앱이 채움(+ Flyway로 기존 행 채우기).
 - **초성 검색**: 입력이 초성만이면(`ㅌㄷ`) 초성 칼럼(`search_chosung`)으로 찾는다.
 - **자동완성** `GET /api/v1/suggest?q=` → 가게·기계 후보 최대 10개(JSON).
-- **필터**: 지역(city1/city2), 기계, 카드(K/N/S/T/A), 영업 중(`isop`). 모두 URL 쿼리.
+- **필터**(모두 URL 쿼리): 2단계 구현은 `q, city1, city2, card`(반복 또는 쉼표, K/N/S/T/A), `closed=1`(폐업 포함, 기본은 영업 중만), `page`(1부터). 기계 필터(`machine`)·`sort=near`·`lat/lng`는 3단계.
 - **내 주변**: 위도·경도를 문자열 → `DOUBLE PRECISION` 칼럼으로 바꾸고(Flyway, 변환 실패 행은 NULL로 두고 목록으로 보고), 거리순 정렬은 앱에서 계산(가게 수 규모상 충분). PostgreSQL 전용 기능(pg_trgm, PostGIS)은 쓰지 않는다(H2 테스트 호환, STANDARDS).
 - 쿼리 테스트: H2(`MODE=PostgreSQL`)로 검색·필터·정렬 결과를 정확한 값으로 단언.
 
@@ -77,7 +77,7 @@
 | 단계 | PR | 내용 | 확인 |
 |---|---|---|---|
 | 1 (하루 안) | 통합 뼈대 | Gradle 하나, Spring Boot 4/JDK 25, admin-server·예전 템플릿 삭제, domain+api 합침, `jakarta`, Flyway V1(운영 스키마), `test`/`preview` 프로필(H2 + 가짜 가게 시드), 기존 JSON API 유지, `deploy/service.yaml`, Dockerfile, CI 2개(PR Check, Build and Push), **예전 SSH 배포 job 삭제** | 스모크·명세 테스트, 기존 API 응답 형태 테스트 |
-| 2 | SSR 화면 | `/`, `/search`, `/store/{id}`, `/cs`, 약관, sitemap/robots/OG/JSON-LD. 지금 화면 구성·문구 유지 | 미리보기(모바일·데스크톱), 페이지별 200·메타 |
+| 2 | SSR 화면 | `/`, `/search`, `/store/{id}`, `/cs`, 약관, sitemap/robots/OG/JSON-LD. 지금 화면 구성·문구 유지(홈은 현재 클라이언트 구성 그대로, 랜덤 추천 가게는 새 문구가 필요해 보류) | 미리보기(모바일·데스크톱), 페이지별 200·메타 |
 | 3 | 검색 개선 | 정규화·초성 칼럼(V2), 좌표 숫자화(V3), 자동완성, 필터, 내 주변, 지역·기계 경로 | 쿼리 단위 테스트(H2) |
 | 4 | 배포 전환 | 아래 "배포" | 운영 확인 |
 | 5(선택) | 디자인 | 색·톤 새단장(사용자와 문구·색 먼저 합의) | 미리보기 |

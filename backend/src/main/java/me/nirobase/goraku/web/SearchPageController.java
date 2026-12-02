@@ -53,7 +53,7 @@ public class SearchPageController {
                          Model model) {
         String keyword = clean(q);
         String c1 = clean(city1);
-        String c2 = clean(city2);
+        String c2 = c1 == null ? null : clean(city2); // 시/도 없이 구/군만 온 값은 버린다
         Set<String> cards = parseCards(card);
         boolean includeClosed = "1".equals(closed) || "true".equalsIgnoreCase(closed);
         int pageNo = parsePage(page);
