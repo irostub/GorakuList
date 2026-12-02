@@ -2,7 +2,7 @@ package me.nirobase.goraku.cs;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatusCode;
+import me.nirobase.goraku.cs.discord.DiscordService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,13 +22,19 @@ public class CsApiController {
 
     @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     public ResponseEntity<?> doCsRequest(@RequestPart CsRequest csRequest, @RequestPart(required = false) MultipartFile image) {
-        HttpStatusCode status;
-        try {
-            status = csService.sendCsRequest(csRequest, image != null ? image.getBytes() : null);
-        } catch (IOException e) {
-            log.error("image get error");
-            return ResponseEntity.badRequest().body("fail get image");
+        DiscordService.Attachment attachment = null;
+        if (image != null && !image.isEmpty()) {
+            String type = image.getContentType();
+            if (type == null || !type.toLowerCase().startsWith("image/")) {
+                return ResponseEntity.badRequest().body("image only");
+            }
+            try {
+                attachment = new DiscordService.Attachment(image.getBytes(), type.toLowerCase());
+            } catch (IOException e) {
+                log.error("image get error");
+                return ResponseEntity.badRequest().body("fail get image");
+            }
         }
-        return ResponseEntity.status(status).build();
+        return ResponseEntity.status(csService.sendCsRequest(csRequest, attachment)).build();
     }
 }

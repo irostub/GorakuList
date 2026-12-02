@@ -16,6 +16,7 @@ public class DiscordWebhookRequest {
         private final int color = 9633791;
         private List<Field> fields = new ArrayList<>();
         private final Footer footer;
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
         private final Image image;
 
         public Embeds(List<Field> fields, Footer footer, Image image) {
@@ -53,10 +54,10 @@ public class DiscordWebhookRequest {
         this.embeds = embeds;
     }
 
-    public static DiscordWebhookRequest createDiscordWebhookRequest(Map<String, String> fieldContent, String footer, String imgurImageLink){
+    public static DiscordWebhookRequest createDiscordWebhookRequest(Map<String, String> fieldContent, String footer, String imageUrl){
         List<Field> fields = Field.createNewFields(fieldContent);
         Footer newFooter = new Footer(footer);
-        Image image = new Image(imgurImageLink);
+        Image image = imageUrl != null ? new Image(imageUrl) : null;
         Embeds embeds = new Embeds(fields, newFooter, image);
         return new DiscordWebhookRequest(Arrays.asList(embeds));
     }

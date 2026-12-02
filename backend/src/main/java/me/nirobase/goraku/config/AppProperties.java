@@ -11,22 +11,10 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "app")
 public class AppProperties {
     private Discord discord = new Discord();
-    private Imgur imgur = new Imgur();
 
     @Getter @Setter
     public static class Discord {
         /** 고객문의를 보낼 Discord 웹훅 주소. */
         private String url = "";
-    }
-
-    @Getter @Setter
-    public static class Imgur {
-        /** 이미지 업로드 API 주소. 비어 있으면 첨부 이미지는 올리지 않는다. */
-        private String url = "";
-        private String accessToken = "";
-
-        public boolean isConfigured() {
-            return !url.isBlank() && !accessToken.isBlank();
-        }
     }
 }

@@ -28,7 +28,6 @@ cd backend
 |---|---|
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | 운영 DB 접속(배포 도구가 채운다) |
 | `GORAKU_DISCORD_WEBHOOK_URL` | 고객문의를 받을 Discord 웹훅 주소 |
-| `GORAKU_IMGUR_URL`, `GORAKU_IMGUR_ACCESS_TOKEN` | (선택) 고객문의 첨부 이미지 업로드. 비어 있으면 이미지는 올리지 않는다 |
 
 ## 구조
 - `backend/` Spring Boot(Gradle). DB 스키마는 Flyway(`src/main/resources/db/migration`), 엔티티를 바꾸면 마이그레이션을 같이 쓴다.

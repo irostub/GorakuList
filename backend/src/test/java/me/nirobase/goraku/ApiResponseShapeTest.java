@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import me.nirobase.goraku.cs.discord.DiscordService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -17,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -119,16 +123,43 @@ class ApiResponseShapeTest {
                 .andExpect(jsonPath("$.data[1].shortName").value("리듬"));
     }
 
-    @Test
-    void 고객문의는_multipart로_받아_Discord로_보내고_200을_돌려준다() throws Exception {
-        when(discordService.sendWebhookMessage(any(), any(), any(), any(), any())).thenReturn(HttpStatus.NO_CONTENT);
-        MockMultipartFile csRequest = new MockMultipartFile("csRequest", "", "application/json",
+    private MockMultipartFile csJson() {
+        return new MockMultipartFile("csRequest", "", "application/json",
                 "{\"email\":\"test@example.com\",\"cstype\":\"문의\",\"content\":\"내용\",\"footer\":\"푸터\"}".getBytes());
+    }
 
-        mockMvc.perform(multipart("/api/v1/cs").file(csRequest))
+    @Test
+    void 고객문의_이미지가_없으면_글만_Discord로_보내고_200을_돌려준다() throws Exception {
+        when(discordService.sendWebhookMessage(any(), any(), any(), any(), any())).thenReturn(HttpStatus.NO_CONTENT);
+
+        mockMvc.perform(multipart("/api/v1/cs").file(csJson()))
                 .andExpect(status().isOk());
 
-        verify(discordService).sendWebhookMessage(eq("test@example.com"), eq("내용"), eq("문의"), eq("푸터"), eq(null));
+        verify(discordService).sendWebhookMessage(eq("test@example.com"), eq("내용"), eq("문의"), eq("푸터"), isNull());
+    }
+
+    @Test
+    void 고객문의_이미지가_있으면_첨부로_넘긴다() throws Exception {
+        when(discordService.sendWebhookMessage(any(), any(), any(), any(), any())).thenReturn(HttpStatus.NO_CONTENT);
+        MockMultipartFile image = new MockMultipartFile("image", "a.png", "image/png", new byte[]{1, 2, 3});
+
+        mockMvc.perform(multipart("/api/v1/cs").file(csJson()).file(image))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<DiscordService.Attachment> captor = ArgumentCaptor.forClass(DiscordService.Attachment.class);
+        verify(discordService).sendWebhookMessage(eq("test@example.com"), eq("내용"), eq("문의"), eq("푸터"), captor.capture());
+        assertThat(captor.getValue().contentType()).isEqualTo("image/png");
+        assertThat(captor.getValue().bytes()).containsExactly(1, 2, 3);
+    }
+
+    @Test
+    void 고객문의_이미지가_아닌_파일은_400이고_보내지_않는다() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("image", "a.txt", "text/plain", "x".getBytes());
+
+        mockMvc.perform(multipart("/api/v1/cs").file(csJson()).file(file))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(discordService);
     }
 
     @Test
