@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${seo})}"></head>
+<body>
+<div class="layout"><div class="page-content">
+    <div th:replace="~{fragments/layout :: header}"></div>
+
+    <div class="page-main">
+        <!-- 검색어와 필터가 모두 이 폼의 GET 파라미터다. JS 없이도 동작한다. -->
+        <form class="detail-search-form" id="search-form" method="get" th:action="@{/search}">
+            <div class="search-field">
+                <div class="search-input-wrap">
+                    <input class="input input-search" type="search" id="q" name="q" th:value="${q}" maxlength="100"
+                           autocomplete="off" placeholder="게임, 지역, 가게 이름을 검색해보세요"
+                           aria-label="게임, 지역, 가게 이름을 검색해보세요">
+                    <button type="submit" class="search-submit" aria-label="상세 검색">
+                        <svg th:replace="~{fragments/layout :: icon('search', 20)}"></svg>
+                    </button>
+                    <div class="suggest" id="suggest" hidden></div>
+                </div>
+            </div>
+
+            <!-- 필터 요약(JS가 있을 때만 보이는 버튼) -->
+            <div class="filter-chips" id="filter-chips">
+                <button type="button" class="chip" data-tab="city"><small class="filter-title">지역 : </small><b th:text="${cityLabel}">전국</b><svg th:replace="~{fragments/layout :: icon('chevron-down', 14)}"></svg></button>
+                <button type="button" class="chip" data-tab="card"><small class="filter-title">네트워크 : </small><b th:text="${cardLabel}">ALL</b><svg th:replace="~{fragments/layout :: icon('chevron-down', 14)}"></svg></button>
+                <button type="button" class="chip" data-tab="open"><small class="filter-title">폐업 여부 : </small><b th:text="${closedLabel}">미포함</b><svg th:replace="~{fragments/layout :: icon('chevron-down', 14)}"></svg></button>
+            </div>
+
+            <!-- 필터 패널: JS가 있으면 모달, 없으면 폼 안에 그대로 보인다. -->
+            <div class="filter-modal" id="filter-modal">
+                <div class="filter-modal-content">
+                    <button type="button" class="modal-close" id="modal-close" aria-label="닫기">
+                        <svg th:replace="~{fragments/layout :: icon('x', 20)}"></svg>
+                    </button>
+
+                    <div class="tab-box" id="tab-box">
+                        <button type="button" data-tab="city" th:classappend="${!#strings.isEmpty(city1) ? 'has-checked' : ''}">지역</button>
+                        <button type="button" data-tab="card" th:classappend="${!cards.isEmpty() ? 'has-checked' : ''}">네트워크</button>
+                        <button type="button" data-tab="open" th:classappend="${closed ? 'has-checked' : ''}">폐업 여부</button>
+                    </div>
+
+                    <div class="filter-box">
+                        <!-- 지역 -->
+                        <fieldset class="filter-panel" data-panel="city" data-name="지역">
+                            <div class="city-filter">
+                                <div class="city-col">
+                                    <p class="filter-heading">지역</p>
+                                    <div class="select-box" id="city1-box">
+                                        <label class="select-item"><input type="radio" name="city1" value="" th:checked="${#strings.isEmpty(city1)}"><span>전국</span></label>
+                                        <label class="select-item"><input type="radio" name="city1" value="서울" th:checked="${city1 == '서울'}"><span>서울</span></label>
+                                        <label class="select-item"><input type="radio" name="city1" value="경기남부" th:checked="${city1 == '경기남부'}"><span>경기남부</span></label>
+                                    </div>
+                                </div>
+                                <div class="city-col">
+                                    <p class="filter-heading">상세 지역</p>
+                                    <div class="select-box" id="city2-box">
+                                        <p class="filter-paragraph" id="city2-hint" th:classappend="${!#strings.isEmpty(city1) ? 'hidden' : ''}">지역을 선택하면 상세 지역을 확인할 수 있습니다.</p>
+                                        <div class="gu-list" data-city="서울" th:classappend="${city1 == '서울' ? 'active' : ''}">
+                                            <label class="select-item"><input type="radio" name="city2" value="" th:checked="${city1 == '서울' and #strings.isEmpty(city2)}"><span>전체</span></label>
+                                            <label class="select-item" th:each="gu : ${seoulGu}"><input type="radio" name="city2" th:value="${gu}" th:checked="${city1 == '서울' and city2 == gu}"><span th:text="${gu}">강남구</span></label>
+                                        </div>
+                                        <div class="gu-list" data-city="경기남부" th:classappend="${city1 == '경기남부' ? 'active' : ''}">
+                                            <label class="select-item"><input type="radio" name="city2" value="" th:checked="${city1 == '경기남부' and #strings.isEmpty(city2)}"><span>전체</span></label>
+                                            <label class="select-item" th:each="gu : ${gyeonggiGu}"><input type="radio" name="city2" th:value="${gu}" th:checked="${city1 == '경기남부' and city2 == gu}"><span th:text="${gu}">수원시</span></label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <!-- 네트워크 -->
+                        <fieldset class="filter-panel" data-panel="card" data-name="네트워크">
+                            <div class="check-list">
+                                <label class="checkbox" th:classappend="${cards.contains('K') ? 'active' : ''}"><input type="checkbox" name="card" value="K" th:checked="${cards.contains('K')}"><svg th:replace="~{fragments/layout :: icon('check-circle', 20)}"></svg><span class="card-text"><b>K</b>ONAMI</span></label>
+                                <label class="checkbox" th:classappend="${cards.contains('N') ? 'active' : ''}"><input type="checkbox" name="card" value="N" th:checked="${cards.contains('N')}"><svg th:replace="~{fragments/layout :: icon('check-circle', 20)}"></svg><span class="card-text"><b>N</b>AMCO</span></label>
+                                <label class="checkbox" th:classappend="${cards.contains('S') ? 'active' : ''}"><input type="checkbox" name="card" value="S" th:checked="${cards.contains('S')}"><svg th:replace="~{fragments/layout :: icon('check-circle', 20)}"></svg><span class="card-text"><b>S</b>EGA</span></label>
+                                <label class="checkbox" th:classappend="${cards.contains('T') ? 'active' : ''}"><input type="checkbox" name="card" value="T" th:checked="${cards.contains('T')}"><svg th:replace="~{fragments/layout :: icon('check-circle', 20)}"></svg><span class="card-text"><b>T</b>AITO</span></label>
+                                <label class="checkbox" th:classappend="${cards.contains('A') ? 'active' : ''}"><input type="checkbox" name="card" value="A" th:checked="${cards.contains('A')}"><svg th:replace="~{fragments/layout :: icon('check-circle', 20)}"></svg><span class="card-text"><b>A</b>NDAMIRO</span></label>
+                            </div>
+                        </fieldset>
+
+                        <!-- 폐업 여부 -->
+                        <fieldset class="filter-panel" data-panel="open" data-name="폐업 여부">
+                            <div class="check-list">
+                                <label class="checkbox" th:classappend="${closed ? 'active' : ''}"><input type="checkbox" name="closed" value="1" th:checked="${closed}"><svg th:replace="~{fragments/layout :: icon('check-circle', 20)}"></svg><span>포함</span></label>
+                            </div>
+                        </fieldset>
+                    </div>
+
+                    <div class="submit-filter">
+                        <button type="button" class="reset-button" id="filter-reset"><svg th:replace="~{fragments/layout :: icon('rotate', 14)}"></svg> <span id="reset-name">지역</span> 초기화</button>
+                        <button type="submit" class="submit-button">필터 적용</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="result-box">
+            <div class="result">검색결과 <span th:text="${#numbers.formatInteger(total, 1, 'COMMA')}">0</span>건</div>
+
+            <div class="item-list">
+                <a class="store-item" th:each="s : ${stores}" th:href="@{/store/{id}(id=${s.id})}">
+                    <div class="thumbnail-box">
+                        <div class="thumbnail" th:classappend="${s.thumbnail == null ? 'no-image' : ''}">
+                            <img th:src="${s.thumbnail} ?: @{/img/store_default.webp}" alt="가게 이미지" loading="lazy" referrerpolicy="no-referrer">
+                        </div>
+                    </div>
+                    <div class="info-box">
+                        <p class="store-title" th:text="${s.name}">이름</p>
+                        <p class="info-text" th:classappend="${s.address == null ? 'has-not-info' : ''}">
+                            <svg th:replace="~{fragments/layout :: icon('map-pin', 16)}"></svg>
+                            <span th:text="${s.address != null ? s.address : '정보 없음'}">주소</span>
+                        </p>
+                        <p class="info-text" th:classappend="${s.uptime == null ? 'has-not-info' : ''}">
+                            <svg th:replace="~{fragments/layout :: icon('clock', 16)}"></svg>
+                            <span th:text="${s.uptime != null ? s.uptime : '정보 없음'}">영업시간</span>
+                        </p>
+                        <div class="info-text" th:classappend="${!s.hasNetwork ? 'has-not-info' : ''}">
+                            <svg th:replace="~{fragments/layout :: icon('credit-card', 16)}"></svg>
+                            <th:block th:if="${s.hasNetwork}"><div th:replace="~{fragments/layout :: cards(${s.cards})}"></div></th:block>
+                            <span th:unless="${s.hasNetwork}">정보 없음</span>
+                        </div>
+                    </div>
+                </a>
+
+                <div class="empty-text" th:if="${stores.isEmpty()}">데이터가 없습니다.</div>
+            </div>
+
+            <nav class="pagination" th:if="${!pages.isEmpty()}">
+                <th:block th:each="p : ${pages}">
+                    <a th:if="${p.url != null}" th:href="${p.url}" th:text="${p.label}">2</a>
+                    <span th:if="${p.url == null}" th:classappend="${p.current ? 'current' : ''}" th:text="${p.label}">1</span>
+                </th:block>
+            </nav>
+        </div>
+    </div>
+</div></div>
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/search.js}"></script>
+</body>
+</html>

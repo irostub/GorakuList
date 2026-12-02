@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- head: 각 페이지의 <head th:replace="~{fragments/layout :: head(${seo})}"> 로 쓴다 -->
+<head th:fragment="head(seo)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="initial-scale=1.0, width=device-width">
+    <title th:text="${seo.title}">Goraku</title>
+    <meta name="robots" th:content="${seo.robots}">
+    <meta name="description" th:content="${seo.description}">
+    <meta name="keywords" th:content="${seo.keywords}">
+    <link th:if="${seo.canonical != null}" rel="canonical" th:href="${seo.canonical}">
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Goraku">
+    <meta property="og:title" th:content="${seo.title}">
+    <meta property="og:image" th:content="${seo.ogImage}">
+    <meta th:if="${seo.canonical != null}" property="og:url" th:content="${seo.canonical}">
+    <meta property="og:description" th:content="${seo.description}">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="twitter:domain" th:content="${seo.twitterDomain}">
+    <meta th:if="${seo.canonical != null}" property="twitter:url" th:content="${seo.canonical}">
+    <meta name="twitter:title" th:content="${seo.title}">
+    <meta name="twitter:description" th:content="${seo.description}">
+    <meta name="twitter:image" th:content="${seo.ogImage}">
+
+    <link rel="shortcut icon" th:href="@{/favicon/favicon.ico}">
+    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/favicon/apple-touch-icon.png}">
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/favicon/favicon-32x32.png}">
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/favicon/favicon-16x16.png}">
+    <link rel="manifest" crossorigin="use-credentials" th:href="@{/favicon/manifest.json}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/goraku.css}">
+    <script th:src="@{/js/boot.js}"></script>
+
+    <!-- JSON-LD: JsonLd 클래스가 <, >, &를 유니코드로 바꾼 문자열이라 utext로 내보내도 script를 닫을 수 없다. -->
+    <script th:if="${seo.jsonLd != null}" type="application/ld+json" th:utext="${seo.jsonLd}"></script>
+</head>
+
+<!-- 아이콘: static/img/icons.svg 스프라이트 -->
+<svg th:fragment="icon(name, size)" class="icon" aria-hidden="true" focusable="false"
+     th:attr="width=${size},height=${size}"><use th:href="@{|/img/icons.svg#${name}|}"></use></svg>
+
+<div th:fragment="header" class="header">
+    <div class="header-content">
+        <a th:href="@{/}"><img class="logo-nav" th:src="@{/img/logo.svg}" alt="Goraku 오락실 찾기 서비스 로고"></a>
+        <button type="button" class="menu-button" id="menu-button" aria-label="메뉴" aria-controls="navbar" aria-expanded="false">
+            <svg th:replace="~{fragments/layout :: icon('menu', 24)}"></svg>
+        </button>
+    </div>
+    <nav class="navbar" id="navbar">
+        <div class="navbar-content">
+            <div class="nav-link"><svg th:replace="~{fragments/layout :: icon('home', 30)}"></svg><a th:href="@{/}">홈 페이지</a></div>
+            <div class="nav-link"><svg th:replace="~{fragments/layout :: icon('search', 30)}"></svg><a th:href="@{/search}">오락실 찾기</a></div>
+            <div class="nav-link"><svg th:replace="~{fragments/layout :: icon('phone', 30)}"></svg><a th:href="@{/cs}">제보하기</a></div>
+        </div>
+    </nav>
+</div>
+
+<div th:fragment="footer" class="footer">
+    <div class="footer-content">
+        <div>
+            <p><small>Copyright ©</small>&nbsp;|&nbsp;<small>GORAKU All rights reserved</small></p>
+        </div>
+        <div>
+            <div class="footer-policy">
+                <a th:href="@{/policies/toc}">이용약관</a>
+                <a th:href="@{/policies/privacy}">개인정보처리방침</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 카드 네트워크 동그라미 -->
+<div th:fragment="cards(list)" class="network-cards">
+    <span th:each="c : ${list}" th:classappend="${#strings.toLowerCase(c)}" class="net-card" th:text="${c}">K</span>
+</div>
+
+</body>
+</html>

@@ -2,7 +2,15 @@
 
 한국 오락실 찾기 서비스. Spring Boot 4 / JDK 25 / PostgreSQL 한 앱이 JSON API와(2단계부터) Thymeleaf 서버 렌더 화면을 함께 낸다. 기획은 [docs/SPEC.md](docs/SPEC.md).
 
-현재는 1단계(통합 뼈대)다. 화면은 2단계에서 추가한다.
+현재 2단계(SSR 화면)까지 구현했다. 화면은 `backend/src/main/resources/templates`(Thymeleaf)와 `static/`(CSS, 작은 JS)에 있고 빌드 도구가 없다.
+
+| 경로 | 화면 |
+|---|---|
+| `/` | 홈 |
+| `/search` | 검색·필터(`q`, `city1`, `city2`, `card=K&card=N`, `closed=1`, `page`). `/detail-search`는 여기로 301 |
+| `/store/{id}` | 가게 상세 |
+| `/cs`, `/policies/privacy`, `/policies/toc` | 고객문의, 약관 |
+| `/sitemap.xml`, `/robots.txt` | 사이트 주소는 `goraku.site-url`(환경변수 `GORAKU_SITE_URL`) |
 
 ## 로컬 실행
 JDK 25가 필요하다.

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${seo})}"></head>
+<body>
+<div class="layout"><div class="page-content">
+    <div th:replace="~{fragments/layout :: header}"></div>
+
+    <div class="page-main">
+        <div class="store-detail">
+            <div class="store-header">
+                <a class="store-header-left" th:href="@{/search}">
+                    <svg th:replace="~{fragments/layout :: icon('arrow-left', 24)}"></svg> Search
+                </a>
+                <button type="button" class="share-button" id="share-button" aria-label="공유">
+                    <svg th:replace="~{fragments/layout :: icon('share', 24)}"></svg>
+                </button>
+            </div>
+
+            <div class="store-thumbnail">
+                <div th:if="${thumbnail != null}">
+                    <img th:src="${thumbnail}" alt="가게 이미지" referrerpolicy="no-referrer">
+                </div>
+                <div th:unless="${thumbnail != null}">
+                    <div class="no-image-box">
+                        <img th:src="@{/img/store_default.webp}" alt="가게 이미지">
+                        <div class="no-image-text">
+                            <p>가게 사진을 제보해주세요!</p>
+                            <p><a th:href="@{/cs}">제보하기 <svg th:replace="~{fragments/layout :: icon('arrow-right', 16)}"></svg></a></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="store-info-field">
+                <h2 class="store-title-h" th:text="${store.name}">가게 이름</h2>
+
+                <div class="store-info-box">
+                    <div class="store-info-text">
+                        <div class="store-info-icon"><svg th:replace="~{fragments/layout :: icon('clock', 20)}"></svg></div>
+                        <span th:if="${uptime != null}" th:text="${uptime}">영업시간</span>
+                        <span th:unless="${uptime != null}" class="no-information">정보 없음</span>
+                    </div>
+                    <div class="store-info-text">
+                        <div class="store-info-icon"><svg th:replace="~{fragments/layout :: icon('map-pin', 20)}"></svg></div>
+                        <th:block th:if="${address != null}">
+                            <a th:if="${kakaoUrl != null}" th:href="${kakaoUrl}" target="_blank" rel="noopener noreferrer" th:text="${address}">주소</a>
+                            <span th:unless="${kakaoUrl != null}" th:text="${address}">주소</span>
+                        </th:block>
+                        <span th:unless="${address != null}" class="no-information">정보 없음</span>
+                    </div>
+                    <div class="store-info-text">
+                        <div class="store-info-icon"><svg th:replace="~{fragments/layout :: icon('credit-card', 20)}"></svg></div>
+                        <th:block th:if="${hasNetwork}"><div th:replace="~{fragments/layout :: cards(${cards})}"></div></th:block>
+                        <span th:unless="${hasNetwork}" class="no-information">정보 없음</span>
+                    </div>
+                    <div class="store-info-text">
+                        <div class="store-info-icon"><svg th:replace="~{fragments/layout :: icon('phone', 20)}"></svg></div>
+                        <span th:if="${contact != null}" th:text="${contact}">연락처</span>
+                        <span th:unless="${contact != null}" class="no-information">정보 없음</span>
+                    </div>
+                    <div class="store-info-text">
+                        <div class="store-info-icon"><svg th:replace="~{fragments/layout :: icon('globe', 20)}"></svg></div>
+                        <th:block th:if="${website != null}">
+                            <a th:if="${websiteUrl != null}" th:href="${websiteUrl}" target="_blank" rel="noopener noreferrer" th:text="${website}">웹사이트</a>
+                            <span th:unless="${websiteUrl != null}" th:text="${website}">웹사이트</span>
+                        </th:block>
+                        <span th:unless="${website != null}" class="no-information">정보 없음</span>
+                    </div>
+                    <div class="store-info-text">
+                        <div class="store-info-icon"><svg th:replace="~{fragments/layout :: icon('twitter', 20)}"></svg></div>
+                        <th:block th:if="${twitter != null}">
+                            <a th:if="${twitterHandle != null}" th:href="'https://twitter.com/' + ${twitterHandle}" target="_blank" rel="noopener noreferrer" th:text="${twitter}">트위터</a>
+                            <span th:unless="${twitterHandle != null}" th:text="${twitter}">트위터</span>
+                        </th:block>
+                        <span th:unless="${twitter != null}" class="no-information">정보 없음</span>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="store-title-h">Games</h3>
+
+                <div class="tag-list" id="tag-list">
+                    <button type="button" class="tag all selected" data-category="ALL">ALL</button>
+                    <button type="button" class="tag rhythm" data-category="RHYTHM">RHYTHM</button>
+                    <button type="button" class="tag fight" data-category="FIGHT">FIGHT</button>
+                    <button type="button" class="tag racing" data-category="RACING">RACING</button>
+                    <button type="button" class="tag shooting" data-category="SHOOTING">SHOOTING</button>
+                    <button type="button" class="tag action" data-category="ACTION">ACTION</button>
+                    <button type="button" class="tag puzzle" data-category="PUZZLE">PUZZLE</button>
+                    <button type="button" class="tag casual" data-category="CASUAL">CASUAL</button>
+                    <button type="button" class="tag sports" data-category="SPORTS">SPORTS</button>
+                    <button type="button" class="tag etc" data-category="ETC">ETC</button>
+                </div>
+
+                <div class="machine-list" id="machine-list">
+                    <div class="machine-card" th:each="sm : ${store.storeMachines}" th:attr="data-category=${sm.machine.category}">
+                        <span th:classappend="${#strings.toLowerCase(sm.machine.category)}" th:text="${sm.machine.category}">RHYTHM</span>
+                        <div th:text="${sm.machine.shortName != null ? sm.machine.shortName : sm.machine.koName}">기계</div>
+                        <div class="machine-count"><span th:text="${sm.machineCount}">1</span> 대</div>
+                        <div class="machine-desc" th:if="${sm.description != null and !#strings.isEmpty(sm.description)}" th:text="${sm.description}">설명</div>
+                    </div>
+                    <div class="machine-empty-text" id="machine-empty" th:if="${store.storeMachines.isEmpty()}">데이터가 없습니다.</div>
+                    <div class="machine-empty-text" id="machine-empty-filter" hidden>데이터가 없습니다.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div></div>
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/store.js}"></script>
+</body>
+</html>

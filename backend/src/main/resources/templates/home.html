@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${seo})}"></head>
+<body>
+<div class="home">
+    <div class="home-header">
+        <a th:href="@{/search}">오락실 둘러보기
+            <svg th:replace="~{fragments/layout :: icon('search', 20)}"></svg></a>
+    </div>
+
+    <h1 class="logo-home"><img th:src="@{/img/logo.svg}" alt="Goraku 오락실 찾기 서비스 로고"></h1>
+
+    <form class="home-search" th:action="@{/search}" method="get">
+        <input class="input" type="search" name="q" maxlength="100" autocomplete="off"
+               placeholder="원하는 오락실 게임을 검색하세요" aria-label="원하는 오락실 게임을 검색하세요">
+    </form>
+
+    <div class="home-paragraph">
+        <div class="home-notification">
+            <p>현재 지역은 &nbsp;<b>서울</b>, &nbsp;<b>경기남부</b>까지만 제공하고 있습니다.</p>
+            <a th:href="@{/cs}">여러분의 제보를 원합니다!</a>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>
