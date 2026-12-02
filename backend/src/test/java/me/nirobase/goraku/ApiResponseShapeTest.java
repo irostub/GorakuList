@@ -109,8 +109,7 @@ class ApiResponseShapeTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("N-9200"))
                 .andExpect(jsonPath("$.data.length()").value(2))
-                .andExpect(jsonPath("$.data[0]").value("테스트 리듬 1"))
-                .andExpect(jsonPath("$.data[1]").value("테스트 격투 1"));
+                .andExpect(jsonPath("$.data", org.hamcrest.Matchers.containsInAnyOrder("테스트 리듬 1", "테스트 격투 1")));
     }
 
     @Test
@@ -122,6 +121,8 @@ class ApiResponseShapeTest {
                 .andExpect(jsonPath("$.data[0].shortName").value("격투"))
                 .andExpect(jsonPath("$.data[1].shortName").value("리듬"));
     }
+
+    static final byte[] PNG = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
 
     private MockMultipartFile csJson() {
         return new MockMultipartFile("csRequest", "", "application/json",
@@ -141,7 +142,7 @@ class ApiResponseShapeTest {
     @Test
     void 고객문의_이미지가_있으면_첨부로_넘긴다() throws Exception {
         when(discordService.sendWebhookMessage(any(), any(), any(), any(), any())).thenReturn(HttpStatus.NO_CONTENT);
-        MockMultipartFile image = new MockMultipartFile("image", "a.png", "image/png", new byte[]{1, 2, 3});
+        MockMultipartFile image = new MockMultipartFile("image", "a.png", "image/png", PNG);
 
         mockMvc.perform(multipart("/api/v1/cs").file(csJson()).file(image))
                 .andExpect(status().isOk());
@@ -149,7 +150,42 @@ class ApiResponseShapeTest {
         ArgumentCaptor<DiscordService.Attachment> captor = ArgumentCaptor.forClass(DiscordService.Attachment.class);
         verify(discordService).sendWebhookMessage(eq("test@example.com"), eq("내용"), eq("문의"), eq("푸터"), captor.capture());
         assertThat(captor.getValue().contentType()).isEqualTo("image/png");
-        assertThat(captor.getValue().bytes()).containsExactly(1, 2, 3);
+        assertThat(captor.getValue().bytes()).containsExactly(PNG);
+    }
+
+    @Test
+    void 고객문의_content_type의_파라미터는_떼고_정규화한다() throws Exception {
+        when(discordService.sendWebhookMessage(any(), any(), any(), any(), any())).thenReturn(HttpStatus.NO_CONTENT);
+        MockMultipartFile image = new MockMultipartFile("image", "a.png", "IMAGE/PNG; charset=binary", PNG);
+
+        mockMvc.perform(multipart("/api/v1/cs").file(csJson()).file(image)).andExpect(status().isOk());
+
+        ArgumentCaptor<DiscordService.Attachment> captor = ArgumentCaptor.forClass(DiscordService.Attachment.class);
+        verify(discordService).sendWebhookMessage(any(), any(), any(), any(), captor.capture());
+        assertThat(captor.getValue().contentType()).isEqualTo("image/png");
+    }
+
+    @Test
+    void 고객문의_svg와_허용_목록_밖_형식은_400() throws Exception {
+        MockMultipartFile svg = new MockMultipartFile("image", "a.svg", "image/svg+xml", "<svg/>".getBytes());
+
+        mockMvc.perform(multipart("/api/v1/cs").file(csJson()).file(svg)).andExpect(status().isBadRequest());
+        verifyNoInteractions(discordService);
+    }
+
+    @Test
+    void 고객문의_content_type과_실제_바이트가_다르면_400() throws Exception {
+        MockMultipartFile forged = new MockMultipartFile("image", "a.png", "image/png", "<html>".getBytes());
+
+        mockMvc.perform(multipart("/api/v1/cs").file(csJson()).file(forged)).andExpect(status().isBadRequest());
+        verifyNoInteractions(discordService);
+    }
+
+    @Test
+    void 고객문의_Discord_전달_실패_상태는_그대로_응답한다() throws Exception {
+        when(discordService.sendWebhookMessage(any(), any(), any(), any(), any())).thenReturn(HttpStatus.BAD_GATEWAY);
+
+        mockMvc.perform(multipart("/api/v1/cs").file(csJson())).andExpect(status().isBadGateway());
     }
 
     @Test
@@ -160,6 +196,21 @@ class ApiResponseShapeTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(discordService);
+    }
+
+    @Test
+    void 없는_가게_상세는_404다() throws Exception {
+        mockMvc.perform(get("/api/v1/store/detail").param("storeId", "999999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void limit은_100으로_보정된다() throws Exception {
+        mockMvc.perform(get("/api/v1/store/integration-search").param("limit", "100000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.limit").value(100));
+        mockMvc.perform(get("/api/v1/store/integration-search").param("limit", "60"))
+                .andExpect(jsonPath("$.limit").value(60));
     }
 
     @Test

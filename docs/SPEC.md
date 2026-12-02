@@ -61,7 +61,7 @@
 | 메서드 | 경로 | 설명 |
 |---|---|---|
 | GET | `/api/v1/suggest?q=` | 자동완성 |
-| GET | `/api/v1/stores?…`(검색과 같은 파라미터) | 검색 결과 JSON(지금 클라이언트가 쓰던 `/api/v1/store/search` 대체) |
+| GET | `/api/v1/stores?…`(검색과 같은 파라미터) | 검색 결과 JSON(지금 클라이언트가 쓰던 `/api/v1/store/integration-search` 대체) |
 | GET | `/api/v1/stores/{id}` | 가게 상세 JSON |
 | POST | `/api/v1/cs` (multipart) | 고객문의 |
 | GET | `/actuator/health` | 헬스체크(배포 템플릿) |

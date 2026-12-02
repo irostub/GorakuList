@@ -33,19 +33,6 @@ public class StoreSearchRepository {
         this.storeRepository = storeRepository;
     }
 
-    /** 기계 이름으로 가게를 찾는다. 기계가 하나도 없는 가게는 나오지 않는다(inner join). */
-    public Page<Store> findByMachine(Pageable pageable, String machineName,
-                                     String city1, String city2,
-                                     Boolean cardK, Boolean cardN, Boolean cardS, Boolean cardT, Boolean cardA,
-                                     Boolean isOp, Double latitude, Double longitude) {
-        Query q = new Query("from Store s join s.machines sm join sm.machine m");
-        if (StringUtils.hasText(machineName)) {
-            q.and(machineMatch(q, machineName));
-        }
-        commonFilters(q, city1, city2, cardK, cardN, cardS, cardT, cardA, isOp);
-        return execute(q, pageable, latitude, longitude);
-    }
-
     /** 통합 검색: 기계 이름·가게 이름·지역(city1/city2 정확히 일치) 중 하나라도 맞으면 나온다. */
     public Page<Store> findByKeyword(Pageable pageable, String keyword,
                                      String city1, String city2,
@@ -125,10 +112,6 @@ public class StoreSearchRepository {
             String path = "s.networkType." + column;
             parts.add(path + " = :" + q.param(value) + " or " + path + " is null");
         }
-    }
-
-    private String machineMatch(Query q, String keyword) {
-        return "(" + machineMatch(q.param("%" + keyword.toUpperCase() + "%")) + ")";
     }
 
     private String machineMatch(String likeParam) {

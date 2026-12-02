@@ -112,15 +112,4 @@ class StoreSearchRepositoryTest {
         assertThat(page.getTotalElements()).isEqualTo(4);
         assertThat(page.getTotalPages()).isEqualTo(4);
     }
-
-    @Test
-    void 기계_검색은_기계가_없는_가게를_제외한다() {
-        Page<Store> all = repository.findByMachine(PageRequest.of(0, 30), null, null, null,
-                null, null, null, null, null, null, null, null);
-        assertThat(names(all)).containsExactly("테스트 오락실 A", "테스트 오락실 B", "테스트 오락실 C");
-
-        Page<Store> fight = repository.findByMachine(PageRequest.of(0, 30), "격투", null, null,
-                null, null, null, null, null, null, null, null);
-        assertThat(names(fight)).containsExactly("테스트 오락실 B");
-    }
 }

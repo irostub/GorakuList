@@ -3,6 +3,9 @@ package me.nirobase.goraku;
 import me.nirobase.goraku.config.AppProperties;
 import me.nirobase.goraku.cs.discord.DiscordService;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -16,9 +19,13 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withNoContent;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 /** Discord 웹훅 요청 본문을 실제 호출 없이 확인한다(웹훅 주소는 가짜 값). */
+@ExtendWith(OutputCaptureExtension.class)
 class DiscordServiceTest {
     static final String URL = "https://discord.test/webhook";
 
@@ -63,5 +70,46 @@ class DiscordServiceTest {
                 new DiscordService.Attachment(new byte[]{1, 2, 3}, "image/png")))
                 .isEqualTo(HttpStatus.NO_CONTENT);
         server.verify();
+    }
+
+    @Test
+    void 타임아웃이면_502이고_로그에_웹훅_주소가_없다(CapturedOutput output) {
+        server.expect(requestTo(URL)).andRespond(request -> {
+            throw new java.net.SocketTimeoutException("Read timed out " + URL);
+        });
+
+        assertThat(service.sendWebhookMessage("a@example.com", "내용", "문의", "푸터", null))
+                .isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(output.getAll()).contains("ResourceAccessException")
+                .doesNotContain(URL).doesNotContain("discord.test").doesNotContain("webhook/");
+    }
+
+    @Test
+    void 연결_실패도_502다() {
+        server.expect(requestTo(URL)).andRespond(withException(new java.net.ConnectException("refused " + URL)));
+
+        assertThat(service.sendWebhookMessage("a@example.com", "내용", "문의", "푸터", null))
+                .isEqualTo(HttpStatus.BAD_GATEWAY);
+    }
+
+    @Test
+    void Discord가_4xx_5xx를_주면_502다(CapturedOutput output) {
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.NOT_FOUND));
+        server.expect(requestTo(URL)).andRespond(withServerError());
+
+        assertThat(service.sendWebhookMessage("a@example.com", "내용", "문의", "푸터", null))
+                .isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(service.sendWebhookMessage("a@example.com", "내용", "문의", "푸터",
+                new DiscordService.Attachment(new byte[]{1}, "image/png"))).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(output.getAll()).contains("upstreamStatus=404", "upstreamStatus=500").doesNotContain(URL);
+    }
+
+    @Test
+    void 웹훅_주소가_비어_있으면_호출하지_않고_503() {
+        AppProperties empty = new AppProperties();
+        DiscordService noUrl = new DiscordService(RestClient.builder().build(), empty, JsonMapper.builder().build());
+
+        assertThat(noUrl.sendWebhookMessage("a@example.com", "내용", "문의", "푸터", null))
+                .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
     }
 }
