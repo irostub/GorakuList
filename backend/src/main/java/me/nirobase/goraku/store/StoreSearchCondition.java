@@ -18,6 +18,8 @@ public class StoreSearchCondition {
     private Double latitude;
     private Double longitude;
     private String integrationSearch;
+    /** 기계 id(그 기계나 하위 기계가 있는 가게만). */
+    private Long machineId;
 
     /** 1~100으로 보정한다(예전 화면은 60을 보낸다). */
     public void setLimit(Integer limit) {

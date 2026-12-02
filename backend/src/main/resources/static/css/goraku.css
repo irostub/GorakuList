@@ -136,6 +136,9 @@ html:not(.js) .nav-link a { font-size: 16px; }
 .detail-search-form { display: flex; flex-direction: column; gap: 10px; }
 .search-input-wrap { position: relative; }
 .search-submit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; }
+.search-near { position: absolute; right: 42px; top: 50%; transform: translateY(-50%); display: flex; }
+.search-near[hidden] { display: none; }
+.suggest-sub { margin-left: 8px; font-size: 12px; opacity: 0.7; }
 .suggest {
   position: absolute; left: 0; right: 0; top: 44px; z-index: 20;
   background: var(--element-background-color); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden;

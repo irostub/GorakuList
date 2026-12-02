@@ -18,4 +18,8 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
     /** sitemap.xml 용: 모든 가게 id. */
     @Query("select s.id from Store s order by s.id")
     List<Long> findAllIds();
+
+    /** 지역 경로(/region)와 sitemap 용: 가게가 있는 (시/도, 구/군) 조합. */
+    @Query("select distinct s.city1, s.city2 from Store s order by s.city1, s.city2")
+    List<Object[]> findAllRegions();
 }
