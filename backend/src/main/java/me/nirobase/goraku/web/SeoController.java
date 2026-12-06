@@ -1,12 +1,15 @@
 package me.nirobase.goraku.web;
 
 import lombok.RequiredArgsConstructor;
+import me.nirobase.goraku.machine.MachineService;
 import me.nirobase.goraku.store.StoreService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -16,6 +19,7 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class SeoController {
     private final StoreService storeService;
+    private final MachineService machineService;
     private final SiteInfo site;
 
     @GetMapping(value = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
@@ -26,6 +30,20 @@ public class SeoController {
         loc(sb, site.abs("/"));
         for (Long id : storeService.getAllStoreIds()) {
             loc(sb, site.abs("/store/" + id));
+        }
+        String lastCity1 = null;
+        for (String[] region : storeService.getRegions()) {
+            if (region[0].isBlank() || region[1].isBlank()) {
+                continue;
+            }
+            if (!region[0].equals(lastCity1)) {
+                loc(sb, site.abs("/region/" + pathSeg(region[0])));
+                lastCity1 = region[0];
+            }
+            loc(sb, site.abs("/region/" + pathSeg(region[0]) + "/" + pathSeg(region[1])));
+        }
+        for (Long id : machineService.getMachineIdsWithStores()) {
+            loc(sb, site.abs("/machine/" + id));
         }
         sb.append("</urlset>\n");
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic())
@@ -43,6 +61,10 @@ public class SeoController {
 
     private static void loc(StringBuilder sb, String url) {
         sb.append("  <url><loc>").append(xml(url)).append("</loc></url>\n");
+    }
+
+    private static String pathSeg(String v) {
+        return UriUtils.encodePathSegment(v, StandardCharsets.UTF_8);
     }
 
     private static String xml(String s) {

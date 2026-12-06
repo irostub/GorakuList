@@ -8,11 +8,20 @@
     <div class="page-main">
         <!-- 검색어와 필터가 모두 이 폼의 GET 파라미터다. JS 없이도 동작한다. -->
         <form class="detail-search-form" id="search-form" method="get" th:action="@{/search}">
+            <input type="hidden" name="machine" th:if="${machineId != null}" th:value="${machineId}">
+            <th:block th:if="${nearLat != null}">
+                <input type="hidden" name="sort" value="near">
+                <input type="hidden" name="lat" th:value="${nearLat}">
+                <input type="hidden" name="lng" th:value="${nearLng}">
+            </th:block>
             <div class="search-field">
                 <div class="search-input-wrap">
                     <input class="input input-search" type="search" id="q" name="q" th:value="${q}" maxlength="100"
                            autocomplete="off" placeholder="게임, 지역, 가게 이름을 검색해보세요"
                            aria-label="게임, 지역, 가게 이름을 검색해보세요">
+                    <button type="button" class="search-near" id="near-me" aria-label="내 주변" hidden>
+                        <svg th:replace="~{fragments/layout :: icon('map-pin', 20)}"></svg>
+                    </button>
                     <button type="submit" class="search-submit" aria-label="상세 검색">
                         <svg th:replace="~{fragments/layout :: icon('search', 20)}"></svg>
                     </button>
